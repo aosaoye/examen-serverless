@@ -17,6 +17,6 @@
     "dynamodb-toolbox": "2.11.1"
   },
   "devDependencies": {
-    "serverless": "3.40.0"
+    "serverless": "^3.40.0"
   }
 }

@@ -1,4 +1,4 @@
-service: taller-ch22
+service: taller-ch26
 frameworkVersion: '3.40.0'
 
 provider:
@@ -8,6 +8,10 @@ provider:
   stage: ${env:TALLER_EQUIPO}
   iam:
     role: ${env:LAMBDA_ROLE_ARN}
+  environment:
+    TABLA_AULAS_FCI: AULAS
+    TABLA_INCIDENCIAS_FCI: INCIDENCIAS
+    TABLA_MEDIDAS_CORRECTIVAS: MEDIDAS_CORRECTIVAS
   httpApi:
     payload: '2.0'
     cors: true
@@ -16,4 +20,114 @@ functions:
   salud:
     handler: src/salud/handler.handler
     events:
-      - httpApi: { method: GET, path: /salud }
+      - httpApi:
+          method: GET
+          path: /salud
+  crearAula:
+    name: ${self:service}-${self:provider.stage}-crearAula
+    handler: src/eventos/crear-aula/handler.handler
+    events:
+      - httpApi:
+          method: POST
+          path: /aulas
+  buscarAula:
+    name: ${self:service}-${self:provider.stage}-buscarAula
+    handler: src/eventos/buscar-aula/handler.buscarAulaHandler
+    events:
+      - httpApi:
+          method: GET
+          path: /aulas/{eventId}
+  listarAulas:
+    name: ${self:service}-${self:provider.stage}-listarAulas
+    handler: src/eventos/listar-aulas/handler.listarAulasHandler
+    events:
+      - httpApi:
+          method: GET
+          path: /aulas
+
+  crearIncidencia:
+    name: ${self:service}-${self:provider.stage}-crearIncidencia
+    handler: src/eventos/crear-incidencia/handler.handler
+    events:
+      - httpApi:
+          method: POST
+          path: /aulas/{aulaId}/incidencias
+
+  listarIncidencias:
+      name: ${self:service}-${self:provider.stage}-listarIncidencias
+      handler: src/eventos/listar-incidencias/handler.listarIncidenciasHandler
+      events:
+        - httpApi:
+            method: GET
+            path: /incidencias
+  crearMedidaCorrectiva:
+    name: ${self:service}-${self:provider.stage}-crearMedidaCorrectiva
+    handler: src/eventos/crear-medida-correctiva/handler.handler
+    events:
+      - httpApi:
+          method: POST
+          path: /medidas-correctivas
+resources:
+  Resources:
+    TallerAulas:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: AULAS
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: AULA_ID
+            AttributeType: N
+        KeySchema:
+          - AttributeName: AULA_ID
+            KeyType: HASH
+
+    TallerIncidencias:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: INCIDENCIAS
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: INCIDENCIA_ID
+            AttributeType: N
+          - AttributeName: AULA_ID
+            AttributeType: N
+        KeySchema:
+          - AttributeName: INCIDENCIA_ID
+            KeyType: HASH
+
+        GlobalSecondaryIndexes:
+              - IndexName: PorIncidencia
+                KeySchema:
+                  - AttributeName: AULA_ID
+                    KeyType: HASH
+                  - AttributeName: INCIDENCIA_ID
+                    KeyType: RANGE
+                Projection:
+                  ProjectionType: INCLUDE
+                  NonKeyAttributes:
+                    - DESCRIPCION
+                    - PRIORIDAD
+
+    TallerMedidasCorrectivas:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: MEDIDAS_CORRECTIVAS
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: MEDIDA_ID
+            AttributeType: N
+        KeySchema:
+          - AttributeName: MEDIDA_ID
+            KeyType: HASH
+
+
+  Outputs:
+    NombreTablaAulasFCI:
+      Value:
+        Ref: TallerAulas
+    NombreTablaIncidenciasFCI:
+      Value:
+        Ref: TallerIncidencias
+    NombreTablaMedidasCorrectivas:
+      Value:
+        Ref: TallerMedidasCorrectivas
